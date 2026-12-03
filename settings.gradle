@@ -1,0 +1,2 @@
+rootProject.name = "Dohodly"
+include ':app'
