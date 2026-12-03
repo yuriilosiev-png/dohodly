@@ -153,3 +153,4 @@ jobs:
           path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 30
+# release build trigger 1796267348
