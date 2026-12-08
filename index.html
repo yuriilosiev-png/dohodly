@@ -376,7 +376,11 @@ const LNAMES={ru:'Русский',en:'English',es:'Español',pt:'Português',de:
 const LOC={ru:'ru-RU',en:'en-GB',es:'es-ES',pt:'pt-BR',de:'de-DE',fr:'fr-FR',tr:'tr-TR',hi:'hi-IN'};
 let LANG='ru',LI=0,NF=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}),MONTHS=[],MSHORT=[],WD=[],DF=null;
 function t(k){let e=TR[k],s=e?(e[LI]!=null?e[LI]:(e[1]||e[0])):k;for(let i=1;i<arguments.length;i++)s=s.split('{'+(i-1)+'}').join(arguments[i]);return s;}
-function detectLang(){const l=((navigator.language||'en')+'').slice(0,2).toLowerCase();return LANGS.indexOf(l)>=0?l:'en';}
+function devLocales(){const a=(navigator.languages&&navigator.languages.length)?Array.from(navigator.languages):[navigator.language||'en'];return a.map(x=>String(x||'').replace('_','-'));}
+function detectLang(){const a=devLocales();for(let i=0;i<a.length;i++){const l=a[i].slice(0,2).toLowerCase();if(LANGS.indexOf(l)>=0)return l;}return 'en';}
+const CUR_REG={GE:'GEL',RU:'RUB',UA:'UAH',TR:'TRY',IN:'INR',BR:'BRL',GB:'GBP',US:'USD',PT:'EUR',ES:'EUR',DE:'EUR',AT:'EUR',FR:'EUR',IT:'EUR',NL:'EUR',BE:'EUR',IE:'EUR'};
+const CUR_LANG={ru:'RUB',en:'USD',es:'EUR',pt:'BRL',de:'EUR',fr:'EUR',tr:'TRY',hi:'INR'};
+function detectCur(lang){const a=devLocales();for(let i=0;i<a.length;i++){const p=a[i].split('-');const r=(p[p.length-1]||'').toUpperCase();if(p.length>1&&r.length===2&&CUR_REG[r]&&(p[0].toLowerCase()===lang||p[0].toLowerCase()==='ka'||p[0].toLowerCase()==='uk'))return CUR_REG[r];}const c=CUR_LANG[lang]||'USD';return c;}
 function cap(x){return x.charAt(0).toUpperCase()+x.slice(1);}
 function setLang(l){
   LANG=LANGS.indexOf(l)>=0?l:'en'; LI=LANGS.indexOf(LANG); const loc=LOC[LANG];
@@ -890,7 +894,7 @@ $('exp').addEventListener('click',()=>{
 $('imp').addEventListener('click',()=>$('impFile').click());
 function eraseAll(){
   const lg=S.lang; try{localStorage.removeItem(LS);}catch(e){}
-  S={cats:[],archive:{},am:{},entries:[],moves:[],tm:{on:true,from:'09:00',to:'18:00'},workDays:[1,2,3,4,5],cur:'GEL',lang:lg};
+  S={cats:[],archive:{},am:{},entries:[],moves:[],tm:{on:true,from:'09:00',to:'18:00'},workDays:[1,2,3,4,5],cur:detectCur(lg||detectLang()),lang:lg};
   load(); S.lang=lg||S.lang; save(); setLang(S.lang||detectLang()); fillSelects(); applyI18n(); initRows(); renderAll(); toast(t('er_done'));
 }
 $('eraseBtn').addEventListener('click',()=>{
@@ -941,7 +945,8 @@ function fillSelects(){
   $('langSel').innerHTML=LANGS.map(l=>`<option value="${l}">${LNAMES[l]}</option>`).join('');
   $('curSel').value=S.cur; $('curSel2').value=S.cur; $('langSel').value=LANG;
 }
-load(); if(!S.lang) S.lang=detectLang(); setLang(S.lang); save(); fillSelects(); applyI18n();
+var FRESH=false; try{FRESH=!localStorage.getItem(LS);}catch(e){}
+load(); if(!S.lang) S.lang=detectLang(); if(FRESH) S.cur=detectCur(S.lang); setLang(S.lang); save(); fillSelects(); applyI18n();
 $('date').value=todayStr(); $('dateTxt').textContent=dmy(todayStr());
 initRows(); renderRows(); renderSummary(); refreshCur(); plateReset();
 applyTheme();
