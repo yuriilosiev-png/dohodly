@@ -22,7 +22,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Toast;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -146,6 +146,36 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START_URL);
+
+        // «Назад»: с Android 13 через OnBackInvokedCallback (на Android 16 при targetSdk 36 onBackPressed не вызывается)
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
+    }
+
+    /** Сначала спрашиваем страницу (закрыть окно, вернуться на «Ввод»); если нечего закрывать — сворачиваем. */
+    private void handleBack() {
+        if (web == null) {
+            moveTaskToBack(true);
+            return;
+        }
+        web.evaluateJavascript(
+                "(function(){try{return !!(window.dohBack&&window.dohBack());}catch(e){return false;}})()",
+                v -> {
+                    if (!"true".equals(v)) moveTaskToBack(true);
+                });
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        handleBack();
+    }
+
+    /** Сообщение о сохранении копии показывает сама страница — на выбранном в приложении языке. */
+    private void notifySaved(boolean ok) {
+        if (web != null) web.evaluateJavascript("window.onNativeSave&&window.onNativeSave(" + ok + ")", null);
     }
 
     private class Bridge {
@@ -164,7 +194,7 @@ public class MainActivity extends Activity {
                         startActivityForResult(i, REQ_SAVE);
                     } catch (Exception e) {
                         pendingText = null;
-                        Toast.makeText(MainActivity.this, "Не удалось открыть выбор файла", Toast.LENGTH_LONG).show();
+                        notifySaved(false);
                     }
                 }
             });
@@ -378,9 +408,9 @@ public class MainActivity extends Activity {
                 try (OutputStream os = getContentResolver().openOutputStream(data.getData(), "wt")) {
                     if (os == null) throw new java.io.IOException("no stream");
                     os.write(text.getBytes(StandardCharsets.UTF_8));
-                    Toast.makeText(this, "Копия сохранена", Toast.LENGTH_SHORT).show();
+                    notifySaved(true);
                 } catch (Exception e) {
-                    Toast.makeText(this, "Не удалось сохранить файл", Toast.LENGTH_LONG).show();
+                    notifySaved(false);
                 }
             }
         }
