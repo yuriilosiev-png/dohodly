@@ -141,7 +141,7 @@ main{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top))
 .ent{padding:10px 0;border-top:1px solid rgba(130,160,255,.22)}
 .ent:first-child{border-top:0}
 .ent-top{display:flex;align-items:center;gap:8px}
-.ent-top b{font-size:17px}
+.ent-top b{font-size:17px;white-space:nowrap;flex:none}
 .ent-menu{width:34px;height:34px;border-radius:50%;color:#cfe0ff;display:flex;align-items:center;justify-content:center;background:rgba(120,160,255,.12);border:1.5px solid rgba(130,170,255,.55)}
 .ent-menu svg{width:18px;height:18px;fill:currentColor}
 .pmenu{position:absolute;z-index:60;min-width:170px;background:#0f1640;border:1.5px solid rgba(130,170,255,.55);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.55),0 0 14px rgba(70,120,255,.35);overflow:hidden}
@@ -239,6 +239,29 @@ main{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top))
 #tabs button.on img.on{display:block}#tabs button.on img.off{display:none}
 #tabs button.on{color:#fff;background:linear-gradient(160deg,rgba(60,90,220,.35),rgba(10,30,100,.4));box-shadow:inset 0 0 0 1.5px var(--tc),0 0 14px var(--tc)}
 #tabs button.on::after{content:"";position:absolute;left:22%;right:22%;bottom:3px;height:3px;border-radius:3px;background:var(--tc);box-shadow:0 0 10px var(--tc)}
+/* подсветка и эффект нажатия */
+#tabs button{overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01));box-shadow:inset 0 0 0 1px rgba(130,160,255,.18);
+ transition:transform .14s ease,box-shadow .25s ease,background .25s ease,color .25s ease}
+#tabs button img{transition:filter .25s ease,transform .2s ease}
+#tabs button:not(.on) img.off{filter:drop-shadow(0 0 5px rgba(130,170,255,.6))}
+#tabs button.on img.on{filter:drop-shadow(0 0 7px var(--tc)) brightness(1.1)}
+#tabs button.on{animation:tabPop .38s ease-out}
+#tabs button:active{transform:scale(.93);color:#fff;background:linear-gradient(160deg,rgba(80,120,255,.5),rgba(20,40,150,.55));box-shadow:inset 0 0 0 1.5px var(--tc),0 0 24px var(--tc)}
+#tabs button:active img{transform:scale(.9)}
+@keyframes tabPop{0%{transform:scale(.9)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+.hseg button{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(90,130,255,.14),rgba(40,60,160,.08));box-shadow:0 0 8px rgba(60,120,255,.22),inset 0 1px 0 rgba(255,255,255,.08);
+ transition:transform .14s ease,box-shadow .25s ease,background .25s ease,color .25s ease,border-color .25s ease}
+.hseg button.on{background:linear-gradient(180deg,rgba(40,120,255,.6),rgba(20,60,200,.55));border-color:#3aa6ff;box-shadow:0 0 16px rgba(40,170,255,.75),inset 0 0 0 1px #27c4ff,inset 0 1px 0 rgba(255,255,255,.25);animation:tabPop .38s ease-out}
+.hseg button:active{transform:scale(.94);color:#fff;border-color:#5fd0ff;box-shadow:0 0 22px rgba(60,190,255,.9),inset 0 0 0 1px #5fd0ff}
+.seg button{position:relative;overflow:hidden;transition:transform .14s ease,box-shadow .25s ease,background .25s ease,color .25s ease}
+.seg button:active{transform:scale(.94);color:#fff;box-shadow:0 0 18px rgba(40,170,255,.85),inset 0 0 0 1.5px #5fd0ff}
+.pager button,.days button,.mvtype button,.bk button,.sbtn,.btn-go,.btn-save,.ico-grid button,.ent-menu,.editbar button,.hrs button{position:relative;overflow:hidden;transition:transform .14s ease,filter .2s ease,box-shadow .25s ease}
+.pager button:active,.days button:active,.mvtype button:active,.bk button:active,.sbtn:active,.ico-grid button:active,.ent-menu:active,.editbar button:active,.hrs button:active{transform:scale(.93);filter:brightness(1.3)}
+.btn-go:not(:disabled):active,.btn-save:active{transform:scale(.97);filter:brightness(1.15)}
+.pmenu button:active{background:rgba(120,160,255,.18)}
+.rip{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.5) 0,rgba(120,210,255,.28) 40%,rgba(120,210,255,0) 70%);transform:scale(0);animation:rip .55s ease-out forwards}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){#tabs button.on,.hseg button.on{animation:none}.rip{display:none}}
 /* окно подтверждения и тост */
 .sheet{position:fixed;inset:0;background:rgba(2,5,25,.7);display:flex;align-items:flex-end;justify-content:center;z-index:50}
 .sheet.hidden{display:none}
@@ -427,7 +450,7 @@ let S={cats:[],archive:{},am:{},entries:[],moves:[],tm:{on:true,from:'09:00',to:
 function uid(){return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function load(){
   try{const r=localStorage.getItem(LS); if(r){const o=JSON.parse(r); if(o&&typeof o==='object') S=Object.assign(S,o);}}catch(e){}
-  if(!Array.isArray(S.cats)||!S.cats.length) S.cats=DEF_CATS.map(d=>({id:uid(),name:'',k:d[1],pct:0,ic:d[1],ci:d[2]}));
+  if(!Array.isArray(S.cats)||!S.cats.length){S.cats=DEF_CATS.map(d=>({id:uid(),name:'',k:d[1],pct:0,ic:d[1],ci:d[2]})); S.mig2=1;}
   if(!Array.isArray(S.entries)) S.entries=[];
   if(!Array.isArray(S.moves)) S.moves=[];
   if(!S.tm||typeof S.tm!=='object') S.tm={on:true,from:'09:00',to:'18:00'};
@@ -441,9 +464,11 @@ function load(){
     const d=DEF_CATS.find(x=>x[0]===c.name);
     if(typeof c.ci!=='number') c.ci=d?d[2]:i%COLORS.length;
     if(!c.ic) c.ic=d?d[1]:'pie';
-    if(d&&c.name===d[0]){c.name='';c.k=d[1];}
+    if(d&&c.name===d[0]&&!(S.mig2&&d[1]==='tools')){c.name='';c.k=d[1];}
     if(!c.k&&KNOWN_IC.indexOf(c.ic)>=0&&!c.name) c.k=c.ic;
   });
+  // старые данные: у категории 'tools' было имя «На решение проблем» — сохраняем его как своё (по умолчанию теперь «Прочее»)
+  if(!S.mig2){S.cats.forEach(c=>{if(c.k==='tools'&&!c.name) c.name=DEF_CATS[3][0];}); S.mig2=1;}
   let cu=typeof S.cur==='string'?S.cur.trim():'';
   if(CODES.indexOf(cu)<0) cu=CUR_MAP[cu]||CUR_MAP[cu.toLowerCase()]||'GEL';
   S.cur=cu;
@@ -459,7 +484,7 @@ function ds(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate(
 function parseDs(s){const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2]);}
 function todayStr(){return ds(new Date());}
 function dmy(s){const a=s.split('-');try{if(DF)return DF.format(new Date(+a[0],+a[1]-1,+a[2]));}catch(e){}return a[2]+'.'+a[1]+'.'+a[0];}
-function money(n){return NF.format(Math.round(n*100)/100)+' '+curLabel();}
+function money(n){return NF.format(Math.round(n*100)/100)+'\u00a0'+curLabel();}
 function r2(n){return Math.round(n*100)/100;}
 function parseNum(s){const v=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return isFinite(v)&&v>0?v:0;}
 function fmtIn(n){return n?String(r2(n)).replace('.',','):'';}
@@ -775,7 +800,7 @@ function renderHistory(){
       const txt=m.type==='spend'?esc(t('mv_spend_to',catName(m.from))):esc(catName(m.from))+' → '+esc(catName(m.to));
       return `<div class="ent ${m.type==='spend'?'sp':'mv'}"><div class="ent-top"><span class="muted">${dmy(m.date)}, ${WD[d.getDay()]}</span><span class="sp"></span><b>${m.type==='spend'?'−':''}${money(m.amt)}</b><button class="ent-menu" data-id="${m.id}" data-k="m" aria-label="${esc(t('m_more'))}"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button></div><div class="ent-parts">${txt}</div></div>`;}
     const e=it.e, d=parseDs(e.date);
-    const parts=e.parts.map(p=>esc(catName(p.id,p.name))+' '+money(p.amt)).join(' · ')+(e.rest>0.004?' · '+t('rest')+' '+money(e.rest):'');
+    const parts=e.parts.map(p=>esc(catName(p.id,p.name))+' '+money(p.amt)).concat(e.rest>0.004?[t('rest')+' '+money(e.rest)]:[]).join(' · ');
     return `<div class="ent"><div class="ent-top"><span class="muted">${dmy(e.date)}, ${WD[d.getDay()]}${e.hrs?' · '+(e.tf||'')+'–'+(e.tt||'')+' ('+fmtH(e.hrs)+')':''}</span><span class="sp"></span><b>${money(e.total)}</b><button class="ent-menu" data-id="${e.id}" aria-label="${esc(t('m_more'))}"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button></div><div class="ent-parts">${parts||'—'}</div></div>`;
   }).join(''):'<div class="empty">'+t('none_rec')+'</div>';
 }
@@ -926,6 +951,16 @@ $('impFile').addEventListener('change',e=>{
   };
   rd.readAsText(f);
 });
+
+/* ---------- волна при нажатии ---------- */
+const RIP_SEL='#tabs button,.hseg button,.seg button,.pager button,.days button,.mvtype button,.bk button,.sbtn,.btn-go,.btn-save,.ico-grid button';
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest&&e.target.closest(RIP_SEL); if(!b||b.disabled) return;
+  const r=b.getBoundingClientRect(), s=Math.max(r.width,r.height)*2.2, i=document.createElement('i');
+  i.className='rip'; i.style.cssText='width:'+s+'px;height:'+s+'px;left:'+(e.clientX-r.left-s/2)+'px;top:'+(e.clientY-r.top-s/2)+'px';
+  b.appendChild(i); setTimeout(()=>i.remove(),600);
+},{passive:true});
+document.addEventListener('touchstart',()=>{},{passive:true}); // :active на сенсорных экранах
 
 /* ---------- вызовы из Android-оболочки ---------- */
 // результат сохранения копии: сообщение на языке приложения
