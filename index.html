@@ -708,7 +708,7 @@ function fitSeg(){const bs=[...document.querySelectorAll('#seg button')]; if(!bs
 // длинные слова (de, ka…): меню и заголовки экранов уменьшают шрифт, чтобы не вылезать
 function fitEl(el,minK){if(!el||!el.clientWidth) return; el.style.fontSize=''; const base=parseFloat(getComputedStyle(el).fontSize); let k=1;
   while(el.scrollWidth>el.clientWidth+1&&k>minK){k-=0.04; el.style.fontSize=(base*k)+'px';}}
-function fitLabels(){document.querySelectorAll('#tabs button span').forEach(s=>fitEl(s,0.7)); document.querySelectorAll('.scr:not(.hidden) .hdr h1').forEach(h=>fitEl(h,0.65)); document.querySelectorAll('.scr:not(.hidden) .bk button span').forEach(s=>fitEl(s,0.75));}
+function fitLabels(){document.querySelectorAll('#tabs button span').forEach(s=>fitEl(s,0.7)); document.querySelectorAll('.scr:not(.hidden) .hdr h1').forEach(h=>fitEl(h,0.65)); document.querySelectorAll('.scr:not(.hidden) .bk button span').forEach(s=>fitEl(s,0.75)); document.querySelectorAll('.scr:not(.hidden) #days button').forEach(b=>fitEl(b,0.6));}
 function setSaveLbl(){const sp=$('saveBtn').querySelector('span'); if(sp) sp.textContent=t(EDIT?'edit_save':'save_income'); fitSave();}
 function clearEdit(){
   if(!EDIT) return; EDIT=null;
@@ -863,6 +863,7 @@ function renderSettings(){
   $('days').innerHTML=[1,2,3,4,5,6,0].map(d=>`<button data-d="${d}" class="${D.workDays.includes(d)?'on':''}">${WD[d]}</button>`).join('');
   $('curSel').value=D.cur; $('curShow').textContent=curLabel(D.cur); $('langSel').value=D.lang; $('langShow').textContent=LNAMES[D.lang];
   $('tmTgl').classList.toggle('on',D.tm.on); $('tmFrom').value=D.tm.from; $('tmTo').value=D.tm.to; $('tmFrom').dataset.ok=D.tm.from; $('tmTo').dataset.ok=D.tm.to; $('tmRow').style.opacity=D.tm.on?1:.4;
+  try{fitLabels();}catch(e){}
 }
 function updSetSum(){
   const sp=r2(D.cats.reduce((a,c)=>a+(c.fm?0:(Number(c.pct)||0)),0)), bad=sp>100.004;
