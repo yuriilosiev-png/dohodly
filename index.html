@@ -34,6 +34,8 @@ main{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top))
 .hdr{position:relative;min-height:112px;margin:0 0 10px}
 .hdr h1{position:relative;z-index:2;margin:6px 0 4px;font-size:25px;line-height:1.1;font-weight:800;letter-spacing:.2px}
 .hdr.with-ring h1{font-size:20px}
+.hdr h1{max-width:62%}
+#tabs button span{max-width:calc(100% - 8px);white-space:nowrap;overflow:hidden}
 .hdr .sub{position:relative;z-index:2;max-width:52%;color:var(--muted);font-size:15px}
 .g1{background:linear-gradient(90deg,#fff,#6fd8ff 70%,#8bffd0);-webkit-background-clip:text;background-clip:text;color:transparent}
 .g2{background:linear-gradient(90deg,#27e6ff,#56f58a);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -431,7 +433,7 @@ function setLang(l){
 function applyI18n(){
   document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n);});
   document.querySelectorAll('[data-i18n-html]').forEach(el=>{el.innerHTML=t(el.dataset.i18nHtml);});
-  try{fitSave();fitSeg();}catch(e){}
+  try{fitSave();fitSeg();fitLabels();}catch(e){}
 }
 const CODES=['GEL','RUB','USD','EUR','UAH','TRY','INR','BRL','GBP'];
 const CUR_RU={GEL:'Лари',RUB:'Рубли',USD:'Доллары',EUR:'Евро',UAH:'Гривны',TRY:'Лиры',INR:'Рупии',BRL:'Реалы',GBP:'Фунты'};
@@ -702,6 +704,10 @@ function fitSeg(){const bs=[...document.querySelectorAll('#seg button')]; if(!bs
   ims.forEach(i=>{i.style.display='';i.style.width=i.style.height='';}); bs.forEach(b=>b.style.gap=''); fit(0.92);
   if(over()){ims.forEach(i=>{i.style.width=i.style.height='15px';}); bs.forEach(b=>b.style.gap='3px'); fit(0.9);}
   if(over()){ims.forEach(i=>i.style.display='none'); fit(0.72);}}
+// длинные слова (de, ka…): меню и заголовки экранов уменьшают шрифт, чтобы не вылезать
+function fitEl(el,minK){if(!el||!el.clientWidth) return; el.style.fontSize=''; const base=parseFloat(getComputedStyle(el).fontSize); let k=1;
+  while(el.scrollWidth>el.clientWidth+1&&k>minK){k-=0.04; el.style.fontSize=(base*k)+'px';}}
+function fitLabels(){document.querySelectorAll('#tabs button span').forEach(s=>fitEl(s,0.7)); document.querySelectorAll('.scr:not(.hidden) .hdr h1').forEach(h=>fitEl(h,0.65));}
 function setSaveLbl(){const sp=$('saveBtn').querySelector('span'); if(sp) sp.textContent=t(EDIT?'edit_save':'save_income'); fitSave();}
 function clearEdit(){
   if(!EDIT) return; EDIT=null;
@@ -1001,6 +1007,7 @@ function show(name){
   if(name==='history'){renderHistory();fitSeg();}
   if(name==='settings'){openDraft();renderSettings();adBtnRefresh();}
   if(name==='input'){syncRows();renderRows();renderSummary();refreshCur();fitSave();}
+  fitLabels();
   window.scrollTo(0,0);
 }
 function go(name){
@@ -1025,7 +1032,7 @@ load(); if(!S.lang) S.lang=detectLang(); if(FRESH) S.cur=detectCur(S.lang); setL
 $('date').value=todayStr(); $('dateTxt').textContent=dmy(todayStr());
 initRows(); renderRows(); renderSummary(); refreshCur(); plateReset();
 applyTheme();
-window.addEventListener('load',()=>{fitSave();fitSeg();}); window.addEventListener('resize',()=>{fitSave();fitSeg();}); try{document.fonts&&document.fonts.ready.then(()=>{fitSave();fitSeg();});}catch(e){}
+window.addEventListener('load',()=>{fitSave();fitSeg();fitLabels();}); window.addEventListener('resize',()=>{fitSave();fitSeg();fitLabels();}); try{document.fonts&&document.fonts.ready.then(()=>{fitSave();fitSeg();fitLabels();});}catch(e){}
 try{if(navigator.storage&&navigator.storage.persist) navigator.storage.persist();}catch(e){}
 if('serviceWorker' in navigator&&!window.MatChastNative){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
 </script>
