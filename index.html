@@ -430,7 +430,7 @@ function setLang(l){
 function applyI18n(){
   document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n);});
   document.querySelectorAll('[data-i18n-html]').forEach(el=>{el.innerHTML=t(el.dataset.i18nHtml);});
-  try{fitSave();}catch(e){}
+  try{fitSave();fitSeg();}catch(e){}
 }
 const CODES=['GEL','RUB','USD','EUR','UAH','TRY','INR','BRL','GBP'];
 const CUR_RU={GEL:'Лари',RUB:'Рубли',USD:'Доллары',EUR:'Евро',UAH:'Гривны',TRY:'Лиры',INR:'Рупии',BRL:'Реалы',GBP:'Фунты'};
@@ -693,6 +693,13 @@ $('saveBtn').addEventListener('click',()=>{
 });
 $('date').addEventListener('input',()=>{$('dateTxt').textContent=dmy($('date').value||todayStr());});
 function fitSave(){const sp=$('saveBtn').querySelector('span'); if(!sp||!sp.clientWidth) return; let fs=23; sp.style.fontSize=''; while(sp.scrollWidth>sp.clientWidth&&fs>15){fs--; sp.style.fontSize=fs+'px';}}
+// вкладки Месяц/Квартал/Год/Всё время: уменьшаем шрифт, если не влезает (крупный системный шрифт)
+function fitSeg(){const bs=[...document.querySelectorAll('#seg button')]; if(!bs.length||!bs[0].clientWidth) return;
+  const ims=bs.map(b=>b.querySelector('img')).filter(Boolean), over=()=>bs.some(b=>b.scrollWidth>b.clientWidth+1);
+  const fit=min=>{let k=1; bs.forEach(b=>b.style.fontSize=''); while(over()&&k>min){k-=0.04; bs.forEach(b=>b.style.fontSize=(12*k)+'px');}};
+  ims.forEach(i=>{i.style.display='';i.style.width=i.style.height='';}); bs.forEach(b=>b.style.gap=''); fit(0.92);
+  if(over()){ims.forEach(i=>{i.style.width=i.style.height='15px';}); bs.forEach(b=>b.style.gap='3px'); fit(0.9);}
+  if(over()){ims.forEach(i=>i.style.display='none'); fit(0.72);}}
 function setSaveLbl(){const sp=$('saveBtn').querySelector('span'); if(sp) sp.textContent=t(EDIT?'edit_save':'save_income'); fitSave();}
 function clearEdit(){
   if(!EDIT) return; EDIT=null;
@@ -983,7 +990,7 @@ function show(name){
   document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('hidden',s.id!=='scr-'+name));
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===name));
   applyTheme();
-  if(name==='history') renderHistory();
+  if(name==='history'){renderHistory();fitSeg();}
   if(name==='settings'){openDraft();renderSettings();adBtnRefresh();}
   if(name==='input'){syncRows();renderRows();renderSummary();refreshCur();fitSave();}
   window.scrollTo(0,0);
@@ -1010,7 +1017,7 @@ load(); if(!S.lang) S.lang=detectLang(); if(FRESH) S.cur=detectCur(S.lang); setL
 $('date').value=todayStr(); $('dateTxt').textContent=dmy(todayStr());
 initRows(); renderRows(); renderSummary(); refreshCur(); plateReset();
 applyTheme();
-window.addEventListener('load',fitSave); try{document.fonts&&document.fonts.ready.then(fitSave);}catch(e){}
+window.addEventListener('load',()=>{fitSave();fitSeg();}); window.addEventListener('resize',()=>{fitSave();fitSeg();}); try{document.fonts&&document.fonts.ready.then(()=>{fitSave();fitSeg();});}catch(e){}
 try{if(navigator.storage&&navigator.storage.persist) navigator.storage.persist();}catch(e){}
 if('serviceWorker' in navigator&&!window.MatChastNative){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
 </script>
