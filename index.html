@@ -437,7 +437,7 @@ const CUR_RU={GEL:'Лари',RUB:'Рубли',USD:'Доллары',EUR:'Евро
 const CUR_SYM={GEL:'₾',RUB:'₽',USD:'$',EUR:'€',UAH:'₴',TRY:'₺',INR:'₹',BRL:'R$',GBP:'£'};
 function curLabel(code){code=code||S.cur;return CUR_SYM[code]||code;}
 function curOptText(c){if(LANG==='ru')return CUR_RU[c];let n='';try{n=new Intl.DisplayNames(LOC[LANG],{type:'currency'}).of(c);}catch(e){}return (n&&n!==c?n+' ':'')+'('+CUR_SYM[c]+')';}
-function cn(c){return c.name||(c.k?t('c_'+c.k):t('noname'));}
+function cn(c){return c.name||(c.k?t('c_'+c.k):(c.nn?t('new_cat'):t('noname')));}
 const DEF_CATS=[['Питание','food',0],['Аренда','home',1],['Рынок','market',2],['На решение проблем','tools',3],['Машина','car',4]];
 const CUR_MAP={'₾':'GEL','₽':'RUB','$':'USD','€':'EUR','₴':'UAH','Лари':'GEL','Рубли':'RUB','Доллары':'USD','Евро':'EUR','Гривны':'UAH'};
 const COLORS=[ // [цвет, градиент-от, градиент-до]
@@ -466,6 +466,7 @@ function load(){
     if(!c.ic) c.ic=d?d[1]:'pie';
     if(d&&c.name===d[0]&&!(S.mig2&&d[1]==='tools')){c.name='';c.k=d[1];}
     if(!c.k&&KNOWN_IC.indexOf(c.ic)>=0&&!c.name) c.k=c.ic;
+    if(c.name&&TR.new_cat.indexOf(c.name)>=0){c.name='';c.nn=1;}
   });
   // старые данные: у категории 'tools' было имя «На решение проблем» — сохраняем его как своё (по умолчанию теперь «Прочее»)
   if(!S.mig2){S.cats.forEach(c=>{if(c.k==='tools'&&!c.name) c.name=DEF_CATS[3][0];}); S.mig2=1;}
@@ -868,7 +869,7 @@ $('setCats').addEventListener('input',e=>{
   else if(e.target.classList.contains('pc')){ if(c.fm) c.fix=parseNum(e.target.value); else c.pct=parseNum(e.target.value); }
   setDirty(true); updSetSum();
 });
-let ICO_T=null,ICO_NEW=null;
+let ICO_T=null,ICO_NEW=null,ADD_DIRTY=false;
 function focusNew(){const id=ICO_NEW; ICO_NEW=null; if(!id) return; const r=document.querySelector('.set-cat[data-id="'+id+'"] .nm'); if(r){r.focus();r.select();}}
 function openIconPicker(id){
   const c=D&&D.cats.find(x=>x.id===id); if(!c) return;
@@ -882,8 +883,13 @@ $('icoGrid').addEventListener('click',e=>{
   const c=D.cats.find(x=>x.id===ICO_T); if(c){c.ic=b.dataset.ic; setDirty(true); renderSettings();}
   closeIconPicker();
 });
-$('icoNo').addEventListener('click',closeIconPicker);
-$('icoSheet').addEventListener('click',e=>{if(e.target===$('icoSheet')) closeIconPicker();});
+// «Отмена» сразу после «Добавить категорию» — категорию не добавляем
+function cancelIconPicker(){
+  if(ICO_NEW&&D){D.cats=D.cats.filter(x=>x.id!==ICO_NEW); ICO_NEW=null; renderSettings(); setDirty(ADD_DIRTY);}
+  closeIconPicker();
+}
+$('icoNo').addEventListener('click',cancelIconPicker);
+$('icoSheet').addEventListener('click',e=>{if(e.target===$('icoSheet')) cancelIconPicker();});
 $('setCats').addEventListener('click',e=>{
   const ib=e.target.closest('.ci-btn');
   if(ib){openIconPicker(ib.closest('.set-cat').dataset.id); return;}
@@ -901,7 +907,7 @@ $('setCats').addEventListener('click',e=>{
 $('addCat').addEventListener('click',()=>{
   const used=D.cats.map(c=>c.ci); let ci=0; while(used.includes(ci)&&ci<COLORS.length) ci++; if(ci>=COLORS.length) ci=D.cats.length%COLORS.length;
   const nid=uid();
-  D.cats.push({id:nid,name:t('new_cat'),pct:0,ic:'pie',ci:ci}); setDirty(true); renderSettings(); ICO_NEW=nid; openIconPicker(nid);
+  ADD_DIRTY=dirty; D.cats.push({id:nid,name:'',nn:1,pct:0,ic:'pie',ci:ci}); setDirty(true); renderSettings(); ICO_NEW=nid; openIconPicker(nid);
 });
 $('days').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const d=Number(b.dataset.d);
@@ -915,7 +921,8 @@ $('langSel').addEventListener('change',e=>{D.lang=e.target.value;$('langShow').t
 function commitSettings(){
   const sp=r2(D.cats.reduce((a,c)=>a+(c.fm?0:(Number(c.pct)||0)),0));
   if(sp>100.004){toast(t('pct_over'));return false;}
-  D.cats.forEach(c=>{c.name=(c.name||'').trim(); if(c.k&&c.name===t('c_'+c.k)) c.name=''; if(!c.name&&!c.k) c.name=t('noname');});
+  D.cats.forEach(c=>{c.name=(c.name||'').trim(); if(c.k&&c.name===t('c_'+c.k)) c.name='';
+    if(c.nn&&c.name===t('new_cat')) c.name=''; if(c.name&&c.nn) delete c.nn; if(!c.name&&!c.k&&!c.nn) c.name=t('noname');});
   Object.keys(D.removed).forEach(id=>{S.archive[id]=D.removed[id].name;S.am[id]={ic:D.removed[id].ic,ci:D.removed[id].ci};});
   S.cats=D.cats.map(c=>Object.assign({},c)); S.workDays=D.workDays.slice(); S.cur=D.cur; S.tm=Object.assign({},D.tm); const lc=S.lang!==D.lang; S.lang=D.lang; if(lc){setLang(S.lang);fillSelects();applyI18n();}
   save(); setDirty(false); D.removed={}; syncRows(); refreshCur(); plateReset(); if(lc){renderSettings();renderRows();renderSummary();} toast(t('saved')); return true;
@@ -976,7 +983,7 @@ window.onNativeSave=function(ok){toast(t(ok?'copy_saved':'save_fail'));};
 window.dohBack=function(){
   if(MENU){closeMenu();return true;}
   const sh=['sheet','icoSheet','mvSheet'].map($).find(el=>el&&!el.classList.contains('hidden'));
-  if(sh){sh.classList.add('hidden');return true;}
+  if(sh){if(sh.id==='icoSheet') cancelIconPicker(); else sh.classList.add('hidden'); return true;}
   if(EDIT){clearEdit();show('history');return true;}
   if(cur!=='input'){go('input');return true;}
   return false;
