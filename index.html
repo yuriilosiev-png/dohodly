@@ -1129,7 +1129,7 @@ $('date').value=todayStr(); $('dateTxt').textContent=dmy(todayStr());
 initRows(); renderRows(); renderSummary(); refreshCur(); plateReset();
 applyTheme();
 window.addEventListener('load',()=>{fitSave();fitSeg();fitLabels();}); window.addEventListener('resize',()=>{fitSave();fitSeg();fitLabels();}); try{document.fonts&&document.fonts.ready.then(()=>{fitSave();fitSeg();fitLabels();});}catch(e){}
-if(FRESH&&!S.tour) window.addEventListener('load',()=>setTimeout(startTour,600));
+if(!S.tour) window.addEventListener('load',()=>setTimeout(startTour,600));
 try{if(navigator.storage&&navigator.storage.persist) navigator.storage.persist();}catch(e){}
 if('serviceWorker' in navigator&&!window.MatChastNative){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
 </script>
