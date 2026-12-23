@@ -1131,6 +1131,27 @@ applyTheme();
 window.addEventListener('load',()=>{fitSave();fitSeg();fitLabels();}); window.addEventListener('resize',()=>{fitSave();fitSeg();fitLabels();}); try{document.fonts&&document.fonts.ready.then(()=>{fitSave();fitSeg();fitLabels();});}catch(e){}
 if(!S.tour) window.addEventListener('load',()=>setTimeout(startTour,600));
 try{if(navigator.storage&&navigator.storage.persist) navigator.storage.persist();}catch(e){}
+/* Новая версия в Google Play (23.12.2026): нативная часть спрашивает Play и зовёт onAppUpdateAvailable.
+   Показываем плашку сверху; «Обновить» открывает окно обновления Google Play внутри приложения. */
+Object.assign(TR,{
+ upd_text:["Доступна новая версия","New version available","Nueva versión disponible","Nova versão disponível","Neue Version verfügbar","Nouvelle version disponible","Yeni sürüm mevcut","नया संस्करण उपलब्ध है","ხელმისაწვდომია ახალი ვერსია"],
+ upd_btn:["Обновить","Update","Actualizar","Atualizar","Aktualisieren","Mettre à jour","Güncelle","अपडेट करें","განახლება"],
+ upd_later:["Позже","Later","Más tarde","Depois","Später","Plus tard","Sonra","बाद में","მოგვიანებით"]
+});
+window.onAppUpdateAvailable=function(code){
+  if(document.getElementById('updBar'))return;
+  const b=document.createElement('div');b.id='updBar';
+  b.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:9999;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,rgba(14,26,78,.97),rgba(8,16,52,.97));border:1px solid rgba(80,160,255,.55);box-shadow:0 0 24px rgba(60,140,255,.35),inset 0 0 12px rgba(80,160,255,.15);color:#fff;font:600 15px/1.25 system-ui,sans-serif';
+  const tx=document.createElement('div');tx.style.cssText='flex:1;min-width:0';tx.textContent='⬆ '+t('upd_text');
+  const later=document.createElement('button');later.textContent=t('upd_later');
+  later.style.cssText='background:none;border:0;color:rgba(255,255,255,.65);font:600 14px system-ui,sans-serif;padding:8px 6px';
+  const go=document.createElement('button');go.textContent=t('upd_btn');
+  go.style.cssText='border:0;border-radius:12px;padding:9px 14px;font:700 14px system-ui,sans-serif;color:#03201a;background:linear-gradient(135deg,#3df5b0,#22c98a);box-shadow:0 0 14px rgba(61,245,176,.5)';
+  later.onclick=()=>b.remove();
+  go.onclick=()=>{b.remove();try{MatChastNative.startAppUpdate();}catch(e){}};
+  b.appendChild(tx);b.appendChild(later);b.appendChild(go);document.body.appendChild(b);
+};
+try{if(window.MatChastNative&&MatChastNative.checkAppUpdate)setTimeout(()=>{try{MatChastNative.checkAppUpdate();}catch(e){}},1500);}catch(e){}
 if('serviceWorker' in navigator&&!window.MatChastNative){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
 </script>
 </body>

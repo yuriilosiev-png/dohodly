@@ -61,6 +61,9 @@ public class MainActivity extends Activity {
     private static final String START_URL = "https://" + HOST + "/assets/index.html";
     private static final int REQ_PICK = 1;
     private static final int REQ_SAVE = 2;
+    private static final int REQ_NOTIF = 3;
+    /** Версия из Play, о которой скажем уведомлением, когда человек разрешит уведомления. */
+    private int pendingUpdateCode = 0;
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
@@ -143,6 +146,8 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Bridge(), "MatChastNative");
         initAds();
+        UpdateChecker.schedule(this);
+        handleUpdateIntent(getIntent());
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START_URL);
@@ -152,6 +157,46 @@ public class MainActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleUpdateIntent(intent);
+    }
+
+    /** Нажали уведомление «Доступна новая версия» — сразу открываем обновление. */
+    private void handleUpdateIntent(Intent intent) {
+        if (intent == null || !UpdateChecker.ACTION_UPDATE.equals(intent.getAction())) return;
+        intent.setAction(null);
+        UpdateChecker.start(this);
+    }
+
+    /** Есть ли обновление в Play: показать плашку на странице и (один раз) спросить про уведомления. */
+    private void checkAppUpdate() {
+        UpdateChecker.check(this, (available, code) -> {
+            if (!available) return;
+            if (web != null) web.evaluateJavascript(
+                    "window.onAppUpdateAvailable&&window.onAppUpdateAvailable(" + code + ")", null);
+            if (!UpdateChecker.canNotify(this) && Build.VERSION.SDK_INT >= 33) {
+                android.content.SharedPreferences p = getSharedPreferences("app_update", MODE_PRIVATE);
+                if (!p.getBoolean("asked_notif", false)) {
+                    p.edit().putBoolean("asked_notif", true).apply();
+                    pendingUpdateCode = code;
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+                }
+            }
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_NOTIF && pendingUpdateCode != 0 && UpdateChecker.canNotify(this)) {
+            UpdateChecker.notifyNow(this, pendingUpdateCode);
+        }
+        pendingUpdateCode = 0;
     }
 
     /** Сначала спрашиваем страницу (закрыть окно, вернуться на «Ввод»); если нечего закрывать — сворачиваем. */
@@ -273,6 +318,18 @@ public class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        /** Страница загрузилась — проверить, нет ли новой версии в Google Play. */
+        @JavascriptInterface
+        public void checkAppUpdate() {
+            runOnUiThread(MainActivity.this::checkAppUpdate);
+        }
+
+        /** Кнопка «Обновить» на плашке: окно обновления Google Play внутри приложения. */
+        @JavascriptInterface
+        public void startAppUpdate() {
+            runOnUiThread(() -> UpdateChecker.start(MainActivity.this));
         }
 
         @JavascriptInterface
@@ -426,6 +483,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (banner != null) banner.resume();
+        UpdateChecker.resumeIfInProgress(this);
     }
 
     @Override

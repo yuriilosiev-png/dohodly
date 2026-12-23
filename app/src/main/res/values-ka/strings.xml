@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ch_updates">აპის განახლებები</string>
+    <string name="ch_updates_desc">Google Play-ში აპის ახალი ვერსია გამოვიდა</string>
+    <string name="upd_title">ხელმისაწვდომია განახლება</string>
+    <string name="upd_text">Dohodly-ის ახალი ვერსია მზადაა. შეეხეთ განსაახლებლად.</string>
+</resources>

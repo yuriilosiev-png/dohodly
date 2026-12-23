@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ch_updates">Uygulama güncellemeleri</string>
+    <string name="ch_updates_desc">Google Play’de uygulamanın yeni sürümü var</string>
+    <string name="upd_title">Güncelleme mevcut</string>
+    <string name="upd_text">Dohodly’nin yeni sürümü hazır. Güncellemek için dokunun.</string>
+</resources>
